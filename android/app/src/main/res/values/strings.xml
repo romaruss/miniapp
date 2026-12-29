@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MassiMeteo</string>
+    <string name="widget_label">MassiMeteo 4×1</string>
+    <string name="widget_description">Meteo ora per ora con navigazione tra ore e giorni</string>
+    <string name="widget_day_prev">Giorno precedente</string>
+    <string name="widget_day_next">Giorno successivo</string>
+    <string name="widget_hour_prev">Ora precedente</string>
+    <string name="widget_hour_next">Ora successiva</string>
+    <string name="widget_center">Apri MassiMeteo</string>
+</resources>

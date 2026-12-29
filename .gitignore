@@ -23,3 +23,11 @@ venv/
 dist/
 .wrangler/
 node_modules/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+.idea/
+*.iml

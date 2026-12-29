@@ -83,7 +83,30 @@ Funzionalità:
 - media dei dati delle fonti attive, ora per ora e per giorno;
 - impostazioni per attivare/disattivare ciascuna fonte;
 - **PWA installabile su Android** (manifest, icone, service worker per la shell): pulsante `📲 Installa` nell'app oppure menu del browser → "Installa app";
-- **widget meteo** su `/meteo/widget`: pagina compatta con posizione rilevata automaticamente, condizioni di oggi e prossimi 3 giorni, aggiornamento automatico ogni 10 minuti e scorciatoia nel manifest. Trattandosi di PWA, non è un widget nativo della home screen Android: per quello servirebbe un wrapper nativo/TWA.
+- **widget meteo** su `/meteo/widget`: pagina compatta con posizione rilevata automaticamente, condizioni di oggi e prossimi 3 giorni, aggiornamento automatico ogni 10 minuti e scorciatoia nel manifest;
+- **app Android + widget nativo 4×1** in `android/`: wrapper WebView di MassiMeteo e widget home screen con temperatura, icona/condizione e navigazione tra ore e giorni. Il widget usa i dati aggregati del backend per oggi e i giorni successivi e Open-Meteo per i due giorni precedenti.
+
+### App Android e widget nativo 4×1
+
+Il progetto Android si trova in `android/` (Java, Gradle, nessuna dipendenza esterna oltre all'SDK Android).
+
+- il widget è progettato per **4 colonne × 1 riga**;
+- mostra l'ora selezionata con temperatura, condizione e probabilità di precipitazioni;
+- **▲ / ▼** cambiano giorno (ieri, oggi, domani e fino a 2 giorni precedenti / 4 successivi);
+- **◀ / ▶** cambiano ora (anche attraversando la mezzanotte);
+- il tocco sul centro apre MassiMeteo;
+- la posizione è automatica: ultima posizione Android (se il permesso è concesso), altrimenti IP tramite `/meteo/api/locate` o `ipwho.is`, con fallback all'ultima località salvata nell'app;
+- i dati vengono aggiornati periodicamente e all'apertura dell'app; la chiave API inserita nella WebView viene condivisa con il widget.
+
+> Nota tecnica: i widget di sistema Android (`RemoteViews`/Glance) non supportano gesti di swipe bidirezionali (orizzontale + verticale); per questo la navigazione nel widget 4×1 usa le frecce. Uno swipe libero richiederebbe un overlay flottante con permesso "visualizza sopra altre app" oppure un launcher personalizzato.
+
+Per generare l'APK debug:
+
+```sh
+gradle -p android assembleDebug
+```
+
+L'APK si trova in `android/app/build/outputs/apk/debug/app-debug.apk`. Il workflow `.github/workflows/android-widget.yml` lo compila automaticamente su push che modificano `android/` e lo carica come artifact `massimeteo-android-debug`.
 
 ### Fonti meteo
 
