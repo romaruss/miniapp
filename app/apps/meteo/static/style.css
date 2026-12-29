@@ -342,6 +342,25 @@ button, input, select { font-family: inherit; }
 .stat-label { font-size: .64rem; opacity: .78; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 .stat-value { font-size: .86rem; font-weight: 700; white-space: nowrap; }
 
+/* ── Cosa aspettarsi ───────────────────────────────────── */
+.outlook-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  color: #5d4037;
+  font-size: .86rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 12px rgba(13, 71, 161, .08);
+}
+.outlook-card[hidden] { display: none; }
+.outlook-icon { flex-shrink: 0; font-size: 1rem; line-height: 1.35; }
+.outlook-text { min-width: 0; }
+
 /* ── Hourly ────────────────────────────────────────────── */
 .segmented {
   display: inline-flex;

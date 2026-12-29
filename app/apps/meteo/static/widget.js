@@ -3,6 +3,7 @@ let loading = false;
 let lastFetch = 0;
 let hasData = false;
 let refreshTimer = null;
+let outlookSeq = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
   initPwa();
@@ -177,6 +178,7 @@ async function locateAndLoad(manual) {
     render(data, loc);
     hasData = true;
     setStatus('');
+    loadOutlook(loc);
   } catch (err) {
     if (err.status === 401) {
       setStatus('Accesso richiesto: apri l\'app MassiMeteo, inserisci la chiave API e ricarica questa pagina.', true);
@@ -188,6 +190,25 @@ async function locateAndLoad(manual) {
   } finally {
     loading = false;
     if (btn) btn.classList.remove('is-loading');
+  }
+}
+
+async function loadOutlook(loc) {
+  const el = document.getElementById('w-outlook');
+  if (!el || !window.MeteoOutlook) return;
+  const seq = ++outlookSeq;
+  el.hidden = true;
+  el.textContent = '';
+  try {
+    const comment = await window.MeteoOutlook.fetchOutlook(loc);
+    if (seq !== outlookSeq) return;
+    if (!comment) return;
+    el.textContent = comment;
+    el.hidden = false;
+  } catch (err) {
+    if (seq !== outlookSeq) return;
+    el.hidden = true;
+    el.textContent = '';
   }
 }
 

@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -30,6 +31,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -85,10 +88,22 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
         String label;
     }
 
+    private static class Day {
+        String date;
+        double tmax = Double.NaN;
+        double tmin = Double.NaN;
+        double precipSum = Double.NaN;
+        double precipProb = Double.NaN;
+        double code = Double.NaN;
+        double windMax = Double.NaN;
+        double windGust = Double.NaN;
+    }
+
     private static class WeatherData {
         String generatedAt;
         List<Hour> hours;
         Map<String, Hour> byTime;
+        Map<String, Day> byDate;
 
         static WeatherData parse(String json) throws Exception {
             JSONObject root = new JSONObject(json);
@@ -96,6 +111,26 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
             data.generatedAt = root.optString("generated_at", null);
             data.hours = new ArrayList<>();
             data.byTime = new TreeMap<>();
+            data.byDate = new TreeMap<>();
+            JSONArray daily = root.optJSONArray("daily");
+            if (daily != null) {
+                for (int i = 0; i < daily.length(); i++) {
+                    JSONObject o = daily.optJSONObject(i);
+                    if (o == null) continue;
+                    String date = o.optString("date", "");
+                    if (date.length() < 10) continue;
+                    Day d = new Day();
+                    d.date = date;
+                    d.tmax = o.optDouble("tmax", Double.NaN);
+                    d.tmin = o.optDouble("tmin", Double.NaN);
+                    d.precipSum = o.optDouble("precip_sum", Double.NaN);
+                    d.precipProb = o.optDouble("precip_prob", Double.NaN);
+                    d.code = o.optDouble("weather_code", Double.NaN);
+                    d.windMax = o.optDouble("wind_max", Double.NaN);
+                    d.windGust = o.optDouble("gust_max", Double.NaN);
+                    data.byDate.put(date, d);
+                }
+            }
             JSONArray arr = root.optJSONArray("hourly");
             if (arr != null) {
                 for (int i = 0; i < arr.length(); i++) {
@@ -303,6 +338,15 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
         }
         views.setTextViewText(R.id.widget_detail, detail.toString());
 
+        String comment = commentFor(context, data);
+        if (comment == null || comment.isEmpty()) {
+            views.setViewVisibility(R.id.widget_comment, View.GONE);
+            views.setTextViewText(R.id.widget_comment, "");
+        } else {
+            views.setViewVisibility(R.id.widget_comment, View.VISIBLE);
+            views.setTextViewText(R.id.widget_comment, comment);
+        }
+
         views.setOnClickPendingIntent(R.id.widget_center, openAppIntent(context, widgetId));
         views.setOnClickPendingIntent(
                 R.id.widget_day_prev, navIntent(context, widgetId, ACTION_PREV_DAY, 1));
@@ -325,6 +369,8 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_meteo);
         views.setTextViewText(R.id.widget_day, day);
         views.setTextViewText(R.id.widget_detail, detail);
+        views.setViewVisibility(R.id.widget_comment, View.GONE);
+        views.setTextViewText(R.id.widget_comment, "");
         views.setOnClickPendingIntent(R.id.widget_center, openAppIntent(context, widgetId));
         views.setOnClickPendingIntent(
                 R.id.widget_day_prev, navIntent(context, widgetId, ACTION_PREV_DAY, 1));
@@ -572,6 +618,9 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                 + "?latitude=" + enc(String.valueOf(geo.lat))
                 + "&longitude=" + enc(String.valueOf(geo.lon))
                 + "&hourly=temperature_2m,weather_code,precipitation_probability"
+                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,"
+                + "precipitation_probability_max,weather_code,wind_speed_10m_max,"
+                + "wind_gusts_10m_max"
                 + "&past_days=" + PAST_DAYS
                 + "&forecast_days=5"
                 + "&timezone=" + enc(tz);
@@ -622,6 +671,7 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
     private static String buildWeatherJson(JSONObject backend, JSONObject open)
             throws Exception {
         Map<String, Hour> byTime = new TreeMap<>();
+        Map<String, Day> byDate = new TreeMap<>();
         String generatedAt = null;
 
         if (backend != null) {
@@ -654,6 +704,25 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                     } catch (Exception ignored) {
                         /* salta righe non valide */
                     }
+                }
+            }
+        }
+
+        if (backend != null) {
+            JSONArray daily = backend.optJSONArray("daily");
+            if (daily != null) {
+                for (int i = 0; i < daily.length(); i++) {
+                    JSONObject o = daily.optJSONObject(i);
+                    if (o == null) continue;
+                    String date = o.optString("date", "");
+                    if (date.length() < 10) continue;
+                    Day d = new Day();
+                    d.date = date;
+                    d.tmax = o.optDouble("temp_max", Double.NaN);
+                    d.tmin = o.optDouble("temp_min", Double.NaN);
+                    d.precipProb = o.optDouble("precip_prob", Double.NaN);
+                    d.code = o.optDouble("weather_code", Double.NaN);
+                    byDate.put(date, d);
                 }
             }
         }
@@ -696,6 +765,33 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                     }
                 }
             }
+
+            JSONObject daily = open.optJSONObject("daily");
+            if (daily != null) {
+                JSONArray times = daily.optJSONArray("time");
+                JSONArray tmaxs = daily.optJSONArray("temperature_2m_max");
+                JSONArray tmins = daily.optJSONArray("temperature_2m_min");
+                JSONArray precipSums = daily.optJSONArray("precipitation_sum");
+                JSONArray precipProbs = daily.optJSONArray("precipitation_probability_max");
+                JSONArray codes = daily.optJSONArray("weather_code");
+                JSONArray winds = daily.optJSONArray("wind_speed_10m_max");
+                JSONArray gusts = daily.optJSONArray("wind_gusts_10m_max");
+                int count = times == null ? 0 : times.length();
+                for (int i = 0; i < count; i++) {
+                    String date = times.optString(i, "");
+                    if (date.length() < 10) continue;
+                    Day d = new Day();
+                    d.date = date;
+                    d.tmax = arrayDouble(tmaxs, i);
+                    d.tmin = arrayDouble(tmins, i);
+                    d.precipSum = arrayDouble(precipSums, i);
+                    d.precipProb = arrayDouble(precipProbs, i);
+                    d.code = arrayDouble(codes, i);
+                    d.windMax = arrayDouble(winds, i);
+                    d.windGust = arrayDouble(gusts, i);
+                    byDate.put(date, d);
+                }
+            }
         }
 
         if (byTime.isEmpty()) throw new IOException("Nessun dato orario");
@@ -721,7 +817,217 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
             hourlyOut.put(o);
         }
         out.put("hourly", hourlyOut);
+        JSONArray dailyOut = new JSONArray();
+        for (Day d : byDate.values()) {
+            JSONObject o = new JSONObject();
+            o.put("date", d.date);
+            putFinite(o, "tmax", d.tmax);
+            putFinite(o, "tmin", d.tmin);
+            putFinite(o, "precip_sum", d.precipSum);
+            putFinite(o, "precip_prob", d.precipProb);
+            putFinite(o, "weather_code", d.code);
+            putFinite(o, "wind_max", d.windMax);
+            putFinite(o, "gust_max", d.windGust);
+            dailyOut.put(o);
+        }
+        out.put("daily", dailyOut);
         return out.toString();
+    }
+
+    private static double arrayDouble(JSONArray arr, int i) {
+        if (arr == null || i < 0 || i >= arr.length()) return Double.NaN;
+        return arr.optDouble(i, Double.NaN);
+    }
+
+    private static void putFinite(JSONObject o, String key, double value)
+            throws Exception {
+        if (Double.isFinite(value)) o.put(key, value);
+    }
+
+    private static String commentFor(Context context, WeatherData data) {
+        if (data == null || data.byDate == null || data.byDate.isEmpty()) return "";
+        String tz = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(PREF_LOC_TZ, "");
+        ZoneId zone = ZoneId.systemDefault();
+        if (tz != null && !tz.isEmpty()) {
+            try {
+                zone = ZoneId.of(tz);
+            } catch (Exception ignored) {
+                /* usa il fuso del dispositivo */
+            }
+        }
+        ZonedDateTime now = ZonedDateTime.now(zone);
+        LocalDate today = now.toLocalDate();
+        boolean morning = now.getHour() < 12;
+        DateMode mode = new DateMode();
+        mode.morning = morning;
+        mode.target = data.byDate.get((morning ? today : today.plusDays(1)).toString());
+        mode.ref = data.byDate.get((morning ? today.minusDays(1) : today).toString());
+        if (mode.target == null) return "";
+        return buildComment(mode);
+    }
+
+    private static class DateMode {
+        boolean morning;
+        Day target;
+        Day ref;
+    }
+
+    private static String buildComment(DateMode mode) {
+        List<String> parts = new ArrayList<>();
+
+        if (finite(mode.target.tmax) && mode.target.tmax >= 32) {
+            parts.add("possibile ondata di calore");
+        }
+
+        boolean suppressFrost = snow(mode.target) || freezingRain(mode.target);
+        if (!suppressFrost && finite(mode.target.tmin) && mode.target.tmin <= 0) {
+            double refMin = mode.ref != null ? mode.ref.tmin : Double.NaN;
+            if (!finite(refMin) || refMin > 0 || mode.target.tmin <= -2) {
+                parts.add("rischio gelo");
+            }
+        }
+
+        double targetAvg = avgTemp(mode.target);
+        double refAvg = mode.ref != null ? avgTemp(mode.ref) : Double.NaN;
+        if (finite(targetAvg) && finite(refAvg)) {
+            double delta = targetAvg - refAvg;
+            if (Math.abs(delta) >= 3) {
+                String refLabel = mode.morning ? "ieri" : "oggi";
+                String sign = delta > 0 ? "+" : "-";
+                parts.add((delta > 0 ? "più caldo di " : "più freddo di ")
+                        + refLabel + " (" + sign + Math.round(Math.abs(delta)) + "°)");
+            }
+        }
+
+        String precip = precipPart(mode.target, mode.ref, mode.morning);
+        if (!precip.isEmpty()) parts.add(precip);
+
+        String wind = windPart(mode.target, mode.ref);
+        if (!wind.isEmpty()) parts.add(wind);
+
+        if (parts.isEmpty()) {
+            return "C'è da aspettarsi una giornata come la precedente.";
+        }
+        String joined;
+        if (parts.size() == 1) {
+            joined = parts.get(0);
+        } else if (parts.size() == 2) {
+            joined = parts.get(0) + " e " + parts.get(1);
+        } else {
+            joined = parts.get(0);
+            for (int i = 1; i < parts.size() - 1; i++) {
+                joined += ", " + parts.get(i);
+            }
+            joined += " e " + parts.get(parts.size() - 1);
+        }
+        return (mode.morning ? "Oggi " : "Domani ") + joined + ".";
+    }
+
+    private static String precipPart(Day target, Day ref, boolean morning) {
+        String refLabel = morning ? "ieri" : "oggi";
+        if (snow(target)) return "possibile neve";
+        if (freezingRain(target)) return "possibile pioggia gelata";
+        if (storm(target)) {
+            if (finite(target.precipProb) && target.precipProb >= 65
+                    || finite(target.precipSum) && target.precipSum >= 5) {
+                return "temporali probabili";
+            }
+            return "possibile temporale";
+        }
+        if (rain(target)) {
+            boolean likely = (finite(target.precipProb) && target.precipProb >= 65)
+                    || (finite(target.precipSum) && target.precipSum >= 5);
+            if (likely) return "pioggia probabile";
+            if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
+                    && target.precipSum >= 2
+                    && target.precipSum >= ref.precipSum * 1.5 + 1) {
+                return "più piovoso di " + refLabel;
+            }
+            return "possibile pioggia";
+        }
+        if (finite(target.precipProb) && target.precipProb >= 35) {
+            return "possibile pioggia";
+        }
+        if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
+                && target.precipSum >= 2
+                && target.precipSum >= ref.precipSum * 1.5 + 1) {
+            return "più piovoso di " + refLabel;
+        }
+        if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
+                && ref.precipSum >= 2 && target.precipSum * 2 <= ref.precipSum) {
+            return "giornata più asciutta";
+        }
+        return "";
+    }
+
+    private static String windPart(Day target, Day ref) {
+        boolean strongWind = finite(target.windMax) && target.windMax >= 30;
+        boolean strongGust = finite(target.windGust) && target.windGust >= 50;
+        boolean stronger = finite(target.windMax) && finite(ref == null ? Double.NaN : ref.windMax)
+                && target.windMax - ref.windMax >= 10;
+        boolean strongerGust = finite(target.windGust) && finite(ref == null ? Double.NaN : ref.windGust)
+                && target.windGust - ref.windGust >= 15;
+        boolean refCalm = ref == null
+                || !(finite(ref.windMax) && ref.windMax >= 30 || finite(ref.windGust) && ref.windGust >= 50);
+        if (!(strongWind || strongGust)) return "";
+        if (!(stronger || strongerGust || refCalm)) return "";
+        if (finite(target.windGust) && target.windGust >= 65) return "raffiche molto forti";
+        if (strongGust) return "raffiche forti";
+        return "vento forte";
+    }
+
+    private static boolean snow(Day d) {
+        int code = codeOf(d);
+        boolean wetEnough = finite(d.precipProb) && d.precipProb >= 25
+                || finite(d.precipSum) && d.precipSum >= 0.3;
+        if (isSnowCode(code) && wetEnough) return true;
+        return !isDryCode(code) && finite(d.precipProb) && d.precipProb >= 50
+                && finite(d.tmax) && d.tmax <= 2;
+    }
+
+    private static boolean freezingRain(Day d) {
+        int code = codeOf(d);
+        return code == 56 || code == 57 || code == 66 || code == 67;
+    }
+
+    private static boolean storm(Day d) {
+        int code = codeOf(d);
+        return code == 95 || code == 96 || code == 99;
+    }
+
+    private static boolean rain(Day d) {
+        int code = codeOf(d);
+        if ((code >= 51 && code <= 67 && code != 56 && code != 57
+                && code != 66 && code != 67)
+                || (code >= 80 && code <= 82)) return true;
+        return (finite(d.precipProb) && d.precipProb >= 50)
+                || (finite(d.precipSum) && d.precipSum >= 1);
+    }
+
+    private static int codeOf(Day d) {
+        return finite(d.code) ? (int) Math.round(d.code) : -1;
+    }
+
+    private static boolean isSnowCode(int code) {
+        return code == 71 || code == 73 || code == 75 || code == 77
+                || code == 85 || code == 86;
+    }
+
+    private static boolean isDryCode(int code) {
+        return code == 0 || code == 1 || code == 2 || code == 3
+                || code == 45 || code == 48;
+    }
+
+    private static double avgTemp(Day d) {
+        if (finite(d.tmax) && finite(d.tmin)) return (d.tmax + d.tmin) / 2.0;
+        if (finite(d.tmax)) return d.tmax;
+        if (finite(d.tmin)) return d.tmin;
+        return Double.NaN;
+    }
+
+    private static boolean finite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
     private static String[] conditionForWmo(int code) {

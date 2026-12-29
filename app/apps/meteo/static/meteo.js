@@ -13,6 +13,7 @@ const state = {
 
 let searchTimer = null;
 let searchSeq = 0;
+let outlookSeq = 0;
 let messageTimer = null;
 let settingsMsgTimer = null;
 let deferredInstallPrompt = null;
@@ -386,6 +387,7 @@ async function loadWeather(loc, force) {
     const data = await api('/weather?' + params.toString());
     state.weather = data;
     renderWeather(data);
+    loadOutlook(loc);
   } catch (err) {
     if (err.status === 401) return;
     showMessage(err.message || 'Impossibile caricare il meteo.', 'error');
@@ -394,10 +396,31 @@ async function loadWeather(loc, force) {
 }
 
 function hideWeatherCards() {
-  ['current-card', 'hourly-card', 'daily-card'].forEach((id) => {
+  outlookSeq++;
+  ['current-card', 'outlook-card', 'hourly-card', 'daily-card'].forEach((id) => {
     document.getElementById(id).hidden = true;
   });
   document.getElementById('sources-footer').innerHTML = '';
+}
+
+async function loadOutlook(loc) {
+  const card = document.getElementById('outlook-card');
+  const text = document.getElementById('outlook-text');
+  if (!card || !text || !window.MeteoOutlook) return;
+  const seq = ++outlookSeq;
+  card.hidden = true;
+  text.textContent = '';
+  try {
+    const comment = await window.MeteoOutlook.fetchOutlook(loc);
+    if (seq !== outlookSeq) return;
+    if (!comment) return;
+    text.textContent = comment;
+    card.hidden = false;
+  } catch (err) {
+    if (seq !== outlookSeq) return;
+    card.hidden = true;
+    text.textContent = '';
+  }
 }
 
 function renderWeather(data) {
