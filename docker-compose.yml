@@ -1,0 +1,39 @@
+services:
+  miniapp:
+    build: .
+    container_name: miniapp
+    restart: unless-stopped
+    networks:
+      - t3_proxy
+    ports:
+      - "${HOST_PORT:-8087}:8000"
+    volumes:
+      - /home/udocker/docker-root/appdata/miniapp/pollini/data:/app/data
+    environment:
+      TZ: Europe/Rome
+      DATABASE_URL: sqlite+aiosqlite:////app/data/miniapp.db
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-}
+      METNO_USER_AGENT: "${METNO_USER_AGENT:-miniapp-weather/1.0 (https://github.com/romaruss/miniapp)}"
+      WEATHER_CACHE_TTL: ${WEATHER_CACHE_TTL:-600}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=t3_proxy"
+
+      # Router ESTERNO
+      - "traefik.http.routers.miniapp-rtr-ext.entrypoints=websecure"
+      - "traefik.http.routers.miniapp-rtr-ext.rule=Host(`miniapp.${DOMAINNAME_1:-romaruss.freeddns.org}`)"
+      - "traefik.http.routers.miniapp-rtr-ext.tls=true"
+      - "traefik.http.routers.miniapp-rtr-ext.middlewares=chain-external@file"
+      - "traefik.http.routers.miniapp-rtr-ext.service=miniapp-svc"
+
+      # Router LOCALE
+      - "traefik.http.routers.miniapp-rtr-local.entrypoints=weblocal"
+      - "traefik.http.routers.miniapp-rtr-local.rule=Host(`miniapp.casaml`)"
+      - "traefik.http.routers.miniapp-rtr-local.middlewares=local-network-only@file"
+      - "traefik.http.routers.miniapp-rtr-local.service=miniapp-svc"
+
+      - "traefik.http.services.miniapp-svc.loadbalancer.server.port=8000"
+
+networks:
+  t3_proxy:
+    external: true

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1565c0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MassiMeteo">
+  <meta name="description" content="MassiMeteo: previsioni ora per ora per più giorni con media di 3 fonti, preferiti e widget.">
+  <title>MassiMeteo</title>
+  <link rel="manifest" href="/meteo/static/manifest.json">
+  <link rel="apple-touch-icon" href="/meteo/static/icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/meteo/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/meteo/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Auth modal -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-box">
+      <h2>🔑 Accesso</h2>
+      <p>Inserisci la chiave di accesso di Miniapp (la ricorderemo su questo dispositivo).</p>
+      <input type="password" id="auth-input" class="auth-input" placeholder="Chiave segreta…" autocomplete="current-password">
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn-primary" onclick="submitKey()">Accedi</button>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-icon">🌤️</span>
+        <h1>MassiMeteo</h1>
+      </div>
+      <nav class="top-links">
+        <button id="install-btn" class="install-btn" hidden onclick="installPwa()">📲 Installa</button>
+        <a href="/pollini/">🌿 Pollini</a>
+        <a href="/" title="Tutte le app">🏠</a>
+      </nav>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="meteo" onclick="showTab('meteo')">Meteo</button>
+      <button class="tab-btn" data-tab="impostazioni" onclick="showTab('impostazioni')">Impostazioni</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ═══════════════ METEO TAB ═══════════════ -->
+    <div id="tab-meteo" class="tab-content active">
+
+      <section class="search-card">
+        <div class="search-row">
+          <div class="search-box" id="search-box">
+            <input id="search-input" type="search" placeholder="Cerca città o località…" autocomplete="off" spellcheck="false">
+            <div id="search-results" class="search-results" hidden></div>
+          </div>
+          <button class="btn-geo" onclick="useMyLocation()" title="Rileva la posizione attuale">📍 La mia posizione</button>
+        </div>
+        <div class="favorites-wrap">
+          <span class="favorites-label">Preferiti</span>
+          <div id="favorites" class="favorites"></div>
+        </div>
+      </section>
+
+      <div id="message" class="message" hidden></div>
+
+      <!-- Current conditions -->
+      <section id="current-card" class="current-card" hidden>
+        <div class="current-top">
+          <div>
+            <div class="loc-name" id="loc-name"></div>
+            <div class="loc-coords" id="loc-coords"></div>
+          </div>
+          <div class="current-actions">
+            <button id="fav-btn" class="icon-btn" title="Salva nei preferiti" onclick="toggleFavorite()">☆</button>
+            <button class="icon-btn" title="Aggiorna dati" onclick="refreshWeather()">🔄</button>
+          </div>
+        </div>
+
+        <div class="current-main">
+          <div class="current-icon" id="current-icon">🌤️</div>
+          <div class="current-temp"><span id="current-temp">--</span><span class="deg">°</span></div>
+          <div class="current-meta">
+            <div class="current-desc" id="current-desc"></div>
+            <div class="current-feels">Percepita <strong id="current-feels">--°</strong></div>
+          </div>
+        </div>
+
+        <div class="current-stats">
+          <div class="stat">
+            <span class="stat-label">Max oggi</span>
+            <span class="stat-value" id="today-max">--°</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Min oggi</span>
+            <span class="stat-value" id="today-min">--°</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Precipitazioni</span>
+            <span class="stat-value" id="current-precip">--%</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Umidità</span>
+            <span class="stat-value" id="current-humidity">--%</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Vento</span>
+            <span class="stat-value" id="current-wind">-- km/h</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hourly -->
+      <section id="hourly-card" class="card" hidden>
+        <div class="card-header">
+          <h2>⏱️ Ora per ora <span id="hourly-day-label" class="hourly-day-label"></span></h2>
+        </div>
+        <div id="day-tabs" class="day-tabs" role="tablist" aria-label="Seleziona giorno"></div>
+        <div id="hourly-scroll" class="hourly-scroll"></div>
+        <div id="hourly-note" class="hourly-note"></div>
+      </section>
+
+      <!-- Daily -->
+      <section id="daily-card" class="card" hidden>
+        <div class="card-header">
+          <h2>📅 Prossimi giorni</h2>
+          <span class="hint">Tocca un giorno per vederlo ora per ora</span>
+        </div>
+        <div id="daily-list" class="daily-list"></div>
+      </section>
+
+      <footer id="sources-footer" class="footer"></footer>
+    </div>
+
+    <!-- ═══════════════ IMPOSTAZIONI TAB ═══════════════ -->
+    <div id="tab-impostazioni" class="tab-content">
+      <div class="card">
+        <h2>🌐 Fonti meteo</h2>
+        <p class="muted">
+          Le previsioni mostrate sono la media oraria delle fonti attive.
+          Puoi decidere quali usare: se una fonte non risponde, le altre restano disponibili.
+        </p>
+        <div id="sources-list" class="sources-list"></div>
+        <button class="btn-primary" onclick="saveSettings()">💾 Salva impostazioni</button>
+        <span id="settings-msg" class="save-msg"></span>
+      </div>
+
+      <div class="card">
+        <h2>ℹ️ Come funziona</h2>
+        <ul class="info-list">
+          <li>All'apertura viene rilevata la tua posizione (se autorizzi il browser); altrimenti viene usato l'ultimo luogo o un preferito.</li>
+          <li>Cerca una località, sceglila e tocca ☆ per salvarla tra i preferiti.</li>
+          <li>Per ogni ora mostriamo temperatura, temperatura percepita e probabilità di precipitazioni.</li>
+          <li>I dati di tutte le fonti attive vengono allineati ora per ora e mediati; anche massime, minime e precipitazioni sono medie tra le fonti.</li>
+          <li>Le fonti disponibili sono Open-Meteo, MET Norway e wttr.in: nessuna richiede una chiave API.</li>
+          <li>Se il browser nega la posizione, l'app usa una posizione approssimativa via IP.</li>
+          <li>L'app è installabile su Android come PWA (pulsante <strong>📲 Installa</strong> o menu del browser).</li>
+          <li>È disponibile anche il <a href="/meteo/widget">widget meteo</a> con oggi e i prossimi 3 giorni, sempre in posizione automatica.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/meteo/static/meteo.js"></script>
+</body>
+</html>

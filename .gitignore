@@ -1,0 +1,25 @@
+# Dati e database
+data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Segreti
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Ambiente
+.DS_Store
+*.log
+
+# Cloudflare Pages / Node
+dist/
+.wrangler/
+node_modules/

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1565c0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Widget MassiMeteo">
+  <meta name="description" content="Widget MassiMeteo compatto: oggi e prossimi 3 giorni in posizione automatica.">
+  <title>MassiMeteo · Widget</title>
+  <link rel="manifest" href="/meteo/static/manifest.json">
+  <link rel="apple-touch-icon" href="/meteo/static/icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/meteo/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/meteo/static/widget.css">
+</head>
+<body>
+  <main class="widget">
+    <header class="w-header">
+      <div class="w-loc">
+        <span class="w-pin" aria-hidden="true">📍</span>
+        <div>
+          <div id="w-name" class="w-name">Posizione…</div>
+          <div id="w-sub" class="w-sub">Rilevamento automatico</div>
+        </div>
+      </div>
+      <button id="w-refresh" class="w-refresh" type="button" title="Aggiorna ora" aria-label="Aggiorna ora">⟳</button>
+    </header>
+
+    <div id="w-status" class="w-status" role="status">Rilevamento della posizione…</div>
+
+    <section id="w-today" class="w-today" hidden>
+      <div class="w-today-main">
+        <span id="w-icon" class="w-icon">🌡️</span>
+        <div>
+          <div id="w-temp" class="w-temp">—</div>
+          <div id="w-desc" class="w-desc"></div>
+        </div>
+        <div class="w-range">
+          <div class="w-max"><span id="w-tmax">—</span><small>max</small></div>
+          <div class="w-min"><span id="w-tmin">—</span><small>min</small></div>
+        </div>
+      </div>
+      <div class="w-stats">
+        <span>Percep. <strong id="w-feels">—</strong></span>
+        <span>💧 <strong id="w-precip">—</strong></span>
+        <span>💨 <strong id="w-wind">—</strong></span>
+      </div>
+    </section>
+
+    <section id="w-days" class="w-days" hidden>
+      <h2>Prossimi 3 giorni</h2>
+      <div id="w-days-list"></div>
+    </section>
+
+    <footer class="w-footer">
+      <span id="w-updated"></span>
+      <a href="/meteo/">Apri app completa ↗</a>
+    </footer>
+  </main>
+
+  <script src="/meteo/static/widget.js"></script>
+</body>
+</html>

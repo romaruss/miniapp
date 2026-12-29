@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2e7d32">
+  <title>Pollini – Quick</title>
+  <link rel="stylesheet" href="/pollini/static/style.css">
+  <style>
+    /* ── Quick-page specific ── */
+    .q-header {
+      background: #2e7d32;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .q-header h1 { font-size: 1.15rem; font-weight: 700; }
+    .q-header a  { color: rgba(255,255,255,.75); font-size: .8rem; text-decoration: none; }
+
+    /* ── Semaforo ── */
+    .semaforo {
+      border-radius: 20px;
+      padding: 22px 20px;
+      margin-bottom: 12px;
+      text-align: center;
+      transition: background .4s, color .4s;
+    }
+    .sem-icon   { font-size: 3.5rem; line-height: 1; margin-bottom: 8px; display: block; }
+    .sem-msg    { font-size: 1.15rem; font-weight: 700; }
+    .sem-sub    { font-size: .82rem; opacity: .85; margin-top: 4px; }
+    .sem-green  { background: #e8f5e9; color: #1b5e20; }
+    .sem-yellow { background: #fff8e1; color: #e65100; }
+    .sem-red    { background: #ffebee; color: #b71c1c; }
+    .sem-grey   { background: #f5f5f5; color: #757575; }
+
+    /* ── 3-day mini strip ── */
+    .days-strip {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .day-pill {
+      flex: 1;
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: .8rem;
+      font-weight: 600;
+    }
+    .day-pill .d-label { font-size: .7rem; opacity: .75; font-weight: 400; display: block; margin-bottom: 3px; }
+    .day-pill .d-icon  { font-size: 1.4rem; display: block; }
+    .day-pill.green  { background: #e8f5e9; color: #1b5e20; }
+    .day-pill.yellow { background: #fff8e1; color: #e65100; }
+    .day-pill.red    { background: #ffebee; color: #b71c1c; }
+    .day-pill.unknown{ background: #f5f5f5; color: #9e9e9e; }
+
+    /* ── Tomorrow forecast ── */
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: .9rem;
+    }
+    .forecast-row:last-child { border-bottom: none; }
+    .fc-name { font-weight: 500; flex: 1; }
+    .fc-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .fc-bar {
+      display: flex;
+      gap: 3px;
+    }
+    .fc-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: #e0e0e0;
+    }
+    .fc-dot.filled { background: currentColor; }
+    .fc-lv-text {
+      font-size: .75rem;
+      min-width: 72px;
+      text-align: right;
+      opacity: .8;
+    }
+    .lv0 { color: #9e9e9e; }
+    .lv1 { color: #4caf50; }
+    .lv2 { color: #8bc34a; }
+    .lv3 { color: #ffc107; }
+    .lv4 { color: #ff5722; }
+    .lv5 { color: #f44336; }
+
+    .no-data-badge {
+      font-size: .7rem;
+      background: #eeeeee;
+      color: #9e9e9e;
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-left: 6px;
+    }
+
+    /* ── Auth modal ── */
+    .auth-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-overlay.show { display: flex; }
+    .auth-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.25);
+    }
+    .auth-box h2 { color: #2e7d32; margin-bottom: 8px; font-size: 1.2rem; }
+    .auth-box p  { color: #666; font-size: .88rem; margin-bottom: 16px; }
+    .auth-input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: monospace;
+      letter-spacing: .1em;
+      margin-bottom: 12px;
+    }
+    .auth-input:focus { outline: none; border-color: #2e7d32; }
+    .auth-err { color: #c62828; font-size: .85rem; min-height: 20px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Auth modal -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-box">
+      <h2>🔑 Accesso</h2>
+      <p>Inserisci la chiave di accesso (la ricorderemo su questo dispositivo).</p>
+      <input type="password" id="auth-input" class="auth-input" placeholder="Chiave segreta…" autocomplete="current-password">
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn-primary" style="margin-top:0" onclick="submitKey()">Accedi</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="q-header">
+    <h1>🌿 Pollini Quick</h1>
+    <a href="/pollini/">Vai al Dashboard →</a>
+  </header>
+
+  <main style="padding:12px">
+
+    <!-- Semaforo -->
+    <div id="semaforo" class="semaforo sem-grey">
+      <span class="sem-icon">⏳</span>
+      <div class="sem-msg">Caricamento…</div>
+      <div class="sem-sub"></div>
+    </div>
+
+    <!-- 3-day strip -->
+    <div class="days-strip" id="days-strip">
+      <div class="day-pill unknown"><span class="d-label">Ieri</span><span class="d-icon">⚪</span></div>
+      <div class="day-pill unknown"><span class="d-label">Oggi</span><span class="d-icon">⚪</span></div>
+      <div class="day-pill unknown"><span class="d-label">Domani</span><span class="d-icon">⚪</span></div>
+    </div>
+
+    <!-- Tomorrow forecast -->
+    <div class="card">
+      <h2>📅 Previsioni di domani</h2>
+      <div id="forecast-list">
+        <p style="color:#9e9e9e;font-size:.85rem">Caricamento…</p>
+      </div>
+    </div>
+
+    <!-- Diary entry -->
+    <div class="card">
+      <h2>📋 Oggi — <span id="today-label"></span></h2>
+
+      <p class="scale-label">Come ti senti? (sintomi allergia)</p>
+      <div class="scale-buttons" id="allergy-scale">
+        <button class="scale-btn" data-v="1" onclick="selectAllergy(1)">1<span class="scale-lbl">Minimo</span></button>
+        <button class="scale-btn" data-v="2" onclick="selectAllergy(2)">2<span class="scale-lbl">Lieve</span></button>
+        <button class="scale-btn" data-v="3" onclick="selectAllergy(3)">3<span class="scale-lbl">Moderato</span></button>
+        <button class="scale-btn" data-v="4" onclick="selectAllergy(4)">4<span class="scale-lbl">Forte</span></button>
+        <button class="scale-btn" data-v="5" onclick="selectAllergy(5)">5<span class="scale-lbl">Intenso</span></button>
+      </div>
+
+      <div class="toggle-row" style="margin-top:16px">
+        <span>💊 Antistaminico preso oggi</span>
+        <label class="toggle">
+          <input type="checkbox" id="anti-toggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div style="margin-top:8px">
+        <p class="scale-label">Note (opzionale)</p>
+        <textarea id="notes-field" placeholder="Come ti sei sentito…"></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="saveTodayEntry()">💾 Salva giornata</button>
+      <span class="save-msg" id="save-msg"></span>
+    </div>
+
+  </main>
+</div>
+<script src="/pollini/static/quick.js"></script>
+</body>
+</html>

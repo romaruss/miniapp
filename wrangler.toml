@@ -1,0 +1,6 @@
+name = "miniapp"
+compatibility_date = "2026-12-29"
+pages_build_output_dir = "dist"
+
+[vars]
+BACKEND_ORIGIN = "https://miniapp.romaruss.freeddns.org"

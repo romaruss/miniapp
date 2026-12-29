@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d47a1">
+  <title>Miniapp</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #e8f5e9 0%, #e3f2fd 55%, #ede7f6 100%);
+      color: #172b4d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .wrap { width: 100%; max-width: 720px; }
+    .brand { text-align: center; margin-bottom: 28px; }
+    .brand .logo { font-size: 2.6rem; line-height: 1; }
+    .brand h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; margin-top: 6px; color: #0d47a1; }
+    .brand p { color: #5f7391; font-size: .92rem; margin-top: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .app-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 22px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 8px 28px rgba(13, 71, 161, .12);
+      border: 1px solid rgba(255,255,255,.8);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .app-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(13, 71, 161, .18); }
+    .app-card .icon { font-size: 2.4rem; line-height: 1; }
+    .app-card h2 { font-size: 1.15rem; font-weight: 800; }
+    .app-card p { font-size: .84rem; color: #5f7391; line-height: 1.45; }
+    .app-card .go { font-size: .8rem; font-weight: 700; color: #1565c0; margin-top: 6px; }
+    .app-card.pollen { background: linear-gradient(150deg, #ffffff, #e8f5e9); }
+    .app-card.meteo { background: linear-gradient(150deg, #ffffff, #e3f2fd); }
+    footer { text-align: center; margin-top: 26px; font-size: .74rem; color: #7b8fa8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">🧩</div>
+      <h1>Miniapp</h1>
+      <p>Le tue piccole webapp, tutte in un unico posto.</p>
+    </div>
+
+    <div class="grid">
+      <a class="app-card pollen" href="/pollini/">
+        <span class="icon">🌿</span>
+        <h2>Pollini Rivoli</h2>
+        <p>Monitoraggio pollini, diario dei sintomi allergici, grafico storico e integrazione Home Assistant.</p>
+        <span class="go">Apri /pollini →</span>
+      </a>
+
+      <a class="app-card meteo" href="/meteo/">
+        <span class="icon">🌤️</span>
+        <h2>MassiMeteo</h2>
+        <p>Previsioni ora per ora per più giorni, temperatura percepita, precipitazioni, media di 3 fonti, PWA e widget.</p>
+        <span class="go">Apri /meteo →</span>
+      </a>
+    </div>
+
+    <footer>Miniapp · container webapp self-hosted</footer>
+  </div>
+</body>
+</html>

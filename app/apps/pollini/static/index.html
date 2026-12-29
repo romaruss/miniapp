@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2e7d32">
+  <title>Pollini Tracker</title>
+  <link rel="stylesheet" href="/pollini/static/style.css">
+  <script src="/pollini/static/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- Auth modal -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-box">
+      <h2>🔑 Accesso</h2>
+      <p>Inserisci la chiave di accesso (la ricorderemo su questo dispositivo).</p>
+      <input type="password" id="auth-input" class="auth-input" placeholder="Chiave segreta…" autocomplete="current-password">
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn-primary" style="margin-top:0" onclick="submitKey()">Accedi</button>
+    </div>
+  </div>
+
+  <!-- ── Header ──────────────────────────────── -->
+  <header class="header">
+    <div class="header-top">
+      <h1>🌿 Pollini Rivoli</h1>
+      <div style="display:flex;align-items:center;gap:8px">
+        <a href="/meteo/" style="color:rgba(255,255,255,.85);font-size:.78rem;text-decoration:none">☀️ Meteo</a>
+        <small id="last-update"></small>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="tab-btn" onclick="showTab('impostazioni')">Impostazioni</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- DASHBOARD TAB                           -->
+    <!-- ════════════════════════════════════════ -->
+    <div id="tab-dashboard" class="tab-content active">
+
+      <!-- Status HA -->
+      <div id="status-bar" class="status-bar status-grey">
+        <span class="icon">⏳</span>
+        <div>
+          <div id="status-text">Caricamento dati…</div>
+          <div id="status-period" style="font-size:.75rem;font-weight:400;opacity:.8;margin-top:2px"></div>
+        </div>
+      </div>
+
+      <!-- Today entry card -->
+      <div class="card">
+        <h2>📋 Oggi — <span id="today-label"></span></h2>
+
+        <p class="scale-label">Come ti senti? (sintomi allergia)</p>
+        <div class="scale-buttons" id="allergy-scale">
+          <button class="scale-btn" data-v="1" onclick="selectAllergy(1)">1<span class="scale-lbl">Minimo</span></button>
+          <button class="scale-btn" data-v="2" onclick="selectAllergy(2)">2<span class="scale-lbl">Lieve</span></button>
+          <button class="scale-btn" data-v="3" onclick="selectAllergy(3)">3<span class="scale-lbl">Moderato</span></button>
+          <button class="scale-btn" data-v="4" onclick="selectAllergy(4)">4<span class="scale-lbl">Forte</span></button>
+          <button class="scale-btn" data-v="5" onclick="selectAllergy(5)">5<span class="scale-lbl">Intenso</span></button>
+        </div>
+
+        <div class="toggle-row" style="margin-top:14px;">
+          <span>💊 Antistaminico preso oggi</span>
+          <label class="toggle">
+            <input type="checkbox" id="anti-toggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div style="margin-top:4px;">
+          <p class="scale-label">Note (opzionale)</p>
+          <textarea id="notes-field" placeholder="Come ti sei sentito…"></textarea>
+        </div>
+
+        <button class="btn-primary" onclick="saveTodayEntry()">💾 Salva giornata</button>
+        <span class="save-msg" id="save-msg"></span>
+      </div>
+
+      <!-- Chart card -->
+      <div class="card">
+        <div class="chart-header">
+          <h2 style="margin:0">📈 Andamento</h2>
+          <select id="period-select" onchange="onPeriodChange()">
+            <option value="14">14 giorni</option>
+            <option value="30" selected>30 giorni</option>
+            <option value="60">60 giorni</option>
+            <option value="90">90 giorni</option>
+          </select>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="pollenChart"></canvas>
+        </div>
+
+        <!-- Symptom + antihistamine strip -->
+        <div class="ind-strip" id="ind-strip"></div>
+
+        <!-- Dynamic legend -->
+        <div class="chart-legend" id="chart-legend">
+          <div class="leg-item"><span class="leg-line" style="background:#e53935"></span>Sintomi (barra)</div>
+          <div class="leg-item"><span class="leg-dot" style="background:#1e88e5"></span>Antistaminico</div>
+        </div>
+      </div>
+
+      <!-- Year-over-year perceived symptoms chart -->
+      <div class="card">
+        <div class="chart-header">
+          <h2 style="margin:0">📊 Percepito — confronto anni</h2>
+          <span class="chart-sub">quest'anno vs anni scorsi</span>
+        </div>
+        <div class="chart-wrap chart-wrap-yearly" id="yearly-chart-wrap">
+          <canvas id="yearlyChart"></canvas>
+        </div>
+        <p class="yearly-note" id="yearly-note" hidden></p>
+      </div>
+
+    </div><!-- /dashboard -->
+
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- IMPOSTAZIONI TAB                        -->
+    <!-- ════════════════════════════════════════ -->
+    <div id="tab-impostazioni" class="tab-content">
+
+      <div class="card">
+        <h2>🌸 Pollini da monitorare</h2>
+        <div class="pollen-grid" id="pollen-grid">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔄 Aggiornamento dati</h2>
+        <p style="font-size:.85rem;color:#666;margin-bottom:8px;">I dati vengono aggiornati automaticamente ogni giorno alle 07:30. Puoi forzare un aggiornamento manuale:</p>
+        <button class="btn-secondary" onclick="refreshData()">🔄 Aggiorna ora</button>
+        <span class="save-msg" id="refresh-msg"></span>
+      </div>
+
+      <div class="card">
+        <h2>🏠 Home Assistant</h2>
+        <p style="font-size:.85rem;color:#666;margin-bottom:10px;">Endpoint REST per l'integrazione con Home Assistant. Considera -3/+1 giorni rispetto ad oggi.</p>
+        <code style="display:block;background:#f5f5f5;padding:10px;border-radius:8px;font-size:.78rem;word-break:break-all;line-height:1.5;">/pollini/api/ha/status</code>
+        <p style="font-size:.78rem;color:#999;margin-top:6px;">Risponde con: <strong>green</strong> (pollini bassi), <strong>yellow</strong> (medi), <strong>red</strong> (alti)</p>
+      </div>
+
+      <button class="btn-primary" onclick="saveSettings()">💾 Salva impostazioni</button>
+      <span class="save-msg" id="settings-msg"></span>
+
+    </div><!-- /impostazioni -->
+
+  </main>
+</div>
+
+<script src="/pollini/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "miniapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MassiMeteo + Pollini: container FastAPI e frontend Cloudflare Pages",
+  "scripts": {
+    "pages:build": "node scripts/build-pages.mjs",
+    "pages:deploy": "wrangler pages deploy dist --project-name=miniapp --branch=main"
+  }
+}
