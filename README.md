@@ -84,7 +84,8 @@ Funzionalità:
 - impostazioni per attivare/disattivare ciascuna fonte;
 - **PWA installabile su Android** (manifest, icone, service worker per la shell): pulsante `📲 Installa` nell'app oppure menu del browser → "Installa app";
 - **widget meteo** su `/meteo/widget`: pagina compatta con posizione rilevata automaticamente, condizioni di oggi e prossimi 3 giorni, aggiornamento automatico ogni 10 minuti e scorciatoia nel manifest;
-- **app Android + widget nativo 4×1** in `android/`: wrapper WebView di MassiMeteo e widget home screen con temperatura, icona/condizione e navigazione tra ore e giorni. Il widget usa i dati aggregati del backend per oggi e i giorni successivi e Open-Meteo per i due giorni precedenti.
+- **app Android + widget nativo 4×1** in `android/`: wrapper WebView di MassiMeteo e widget home screen con temperatura, icona/condizione, commento outlook e navigazione tra ore e giorni. Il widget usa i dati aggregati del backend per oggi e i giorni successivi e Open-Meteo per i due giorni precedenti.
+- **commento outlook** in app e widget: di mattina confronta oggi con ieri, dal pomeriggio confronta domani con oggi e segnala variazioni di temperatura, pioggia/neve/gelo, ondate di calore e vento.
 
 ### App Android e widget nativo 4×1
 
