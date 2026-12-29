@@ -40,6 +40,8 @@ import java.util.TreeMap;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MeteoWidgetProvider extends AppWidgetProvider {
@@ -494,7 +496,7 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
     private static Geo geoFromBackendLocate(
             Context context, SharedPreferences prefs, String defaultTz) {
         try {
-            String body = httpGet(context, BASE_URL + "/meteo/api/locate", 12000);
+            String body = httpGet(context, BASE_URL + "/meteo/api/locate", 5000);
             JSONObject json = new JSONObject(body);
             double lat = json.optDouble("lat", Double.NaN);
             double lon = json.optDouble("lon", Double.NaN);
@@ -512,7 +514,7 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
 
     private static Geo geoFromIpWhois(SharedPreferences prefs, String defaultTz) {
         try {
-            String body = httpGetRaw("https://ipwho.is/", 10000, null);
+            String body = httpGetRaw("https://ipwho.is/", 5000, null);
             JSONObject json = new JSONObject(body);
             if (!json.optBoolean("success", true)) return null;
             double lat = json.optDouble("latitude", Double.NaN);
@@ -566,13 +568,6 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                 + "&tz=" + enc(tz)
                 + "&name=" + enc(name);
 
-        JSONObject backend = null;
-        try {
-            backend = new JSONObject(httpGet(context, backendUrl, 16000));
-        } catch (Exception ignored) {
-            /* fallback Open-Meteo */
-        }
-
         String openUrl = "https://api.open-meteo.com/v1/forecast"
                 + "?latitude=" + enc(String.valueOf(geo.lat))
                 + "&longitude=" + enc(String.valueOf(geo.lon))
@@ -580,11 +575,42 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                 + "&past_days=" + PAST_DAYS
                 + "&forecast_days=5"
                 + "&timezone=" + enc(tz);
+
+        JSONObject backend = null;
         JSONObject open = null;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            open = new JSONObject(httpGet(context, openUrl, 16000));
-        } catch (Exception ignored) {
-            /* il backend potrebbe essere sufficiente */
+            Future<JSONObject> backendFuture = pool.submit(() -> {
+                try {
+                    return new JSONObject(httpGet(context, backendUrl, 7000));
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            Future<JSONObject> openFuture = pool.submit(() -> {
+                try {
+                    return new JSONObject(httpGet(context, openUrl, 7000));
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            long deadline = System.currentTimeMillis() + 9000L;
+            try {
+                backend = backendFuture.get(
+                        Math.max(1L, deadline - System.currentTimeMillis()),
+                        TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+                /* fallback Open-Meteo */
+            }
+            try {
+                open = openFuture.get(
+                        Math.max(1L, deadline - System.currentTimeMillis()),
+                        TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+                /* il backend potrebbe essere sufficiente */
+            }
+        } finally {
+            pool.shutdownNow();
         }
 
         if (backend == null && open == null) {
@@ -766,7 +792,7 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
             URL url = new URL(urlString);
             connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
-            connection.setConnectTimeout(Math.min(timeoutMs, 10000));
+            connection.setConnectTimeout(Math.min(timeoutMs, 4000));
             connection.setReadTimeout(timeoutMs);
             connection.setInstanceFollowRedirects(true);
             connection.setRequestProperty("Accept", "application/json");

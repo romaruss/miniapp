@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
+    private boolean locationPermissionInFlight;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,12 +54,15 @@ public class MainActivity extends Activity {
                 }
                 pendingGeoOrigin = origin;
                 pendingGeoCallback = callback;
-                requestPermissions(
-                        new String[]{
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                        },
-                        REQ_LOCATION);
+                if (!locationPermissionInFlight) {
+                    locationPermissionInFlight = true;
+                    requestPermissions(
+                            new String[]{
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                            },
+                            REQ_LOCATION);
+                }
             }
         });
 
@@ -66,15 +70,6 @@ public class MainActivity extends Activity {
             webView.loadUrl(MeteoWidgetProvider.BASE_URL + "/meteo/");
         } else {
             webView.restoreState(savedInstanceState);
-        }
-
-        if (!hasLocationPermission()) {
-            requestPermissions(
-                    new String[]{
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                    },
-                    REQ_LOCATION);
         }
     }
 
@@ -89,7 +84,9 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(
             int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQ_LOCATION || pendingGeoCallback == null) return;
+        if (requestCode != REQ_LOCATION) return;
+        locationPermissionInFlight = false;
+        if (pendingGeoCallback == null) return;
         String origin = pendingGeoOrigin;
         GeolocationPermissions.Callback callback = pendingGeoCallback;
         pendingGeoOrigin = null;
@@ -98,7 +95,7 @@ public class MainActivity extends Activity {
     }
 
     private void syncWidgetPrefs() {
-        if (webView == null) return;
+        if (webView == null || webView.getUrl() == null) return;
         String script = "(function(){try{return JSON.stringify({key:localStorage.getItem('miniapp_api_key')||'',loc:localStorage.getItem('meteo_last_location')||''});}catch(e){return '';}})()";
         webView.evaluateJavascript(script, value -> {
             if (value == null || value.equals("null")) return;
