@@ -3,7 +3,7 @@ const decoder = new TextDecoder();
 
 export const SESSION_COOKIE = 'miniapp_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
-export const PBKDF2_ITERATIONS = 210000;
+export const PBKDF2_ITERATIONS = 100000;
 
 function bytesToBase64Url(bytes) {
   let binary = '';

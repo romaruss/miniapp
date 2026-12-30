@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-const iterations = 210000;
+const iterations = 100000;
 const password = process.env.SITE_PASSWORD || crypto.randomBytes(15).toString('base64url');
 const salt = crypto.randomBytes(16);
 const derived = crypto.pbkdf2Sync(password, salt, iterations, 32, 'sha256').toString('base64url');
