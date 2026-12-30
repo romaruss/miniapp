@@ -449,7 +449,9 @@ button, input, select { font-family: inherit; }
 .hour-icon { font-size: 1.45rem; line-height: 1.2; text-align: center; }
 .hour-temp { font-size: .98rem; font-weight: 700; color: var(--blue-dark); white-space: nowrap; }
 .hour-feels { font-size: .7rem; color: var(--subtext); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hour-side { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .hour-precip { font-size: .72rem; color: #1e88e5; font-weight: 600; white-space: nowrap; text-align: right; }
+.hour-wind { font-size: .72rem; color: #546e7a; font-weight: 600; white-space: nowrap; text-align: right; }
 
 /* ── Daily ─────────────────────────────────────────────── */
 .hint { font-size: .68rem; color: var(--subtext); text-align: right; }
@@ -644,6 +646,7 @@ button, input, select { font-family: inherit; }
 @media (max-width: 380px) {
   .hour-card { grid-template-columns: 48px 26px 48px minmax(0, 1fr) auto; gap: 6px; }
   .hour-feels { font-size: .64rem; }
+  .hour-precip, .hour-wind { font-size: .64rem; }
 }
 
 @media (min-width: 700px) {

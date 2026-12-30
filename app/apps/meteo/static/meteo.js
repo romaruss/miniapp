@@ -554,7 +554,7 @@ function renderHourly(data) {
     const isNow = selDate === todayStr && h.time.slice(0, 13) === firstAllTime;
     const card = document.createElement('div');
     card.className = 'hour-card' + (isNow ? ' is-now' : '');
-    card.title = `${cond.label || ''} · media di ${h.source_count} fonti`;
+    card.title = `${cond.label || ''} · percepita ${fmtTemp(h.feels_like)} · vento ${fmtWind(h.wind_speed)} · media di ${h.source_count} fonti`;
 
     const time = document.createElement('div');
     time.className = 'hour-time';
@@ -572,11 +572,19 @@ function renderHourly(data) {
     feels.className = 'hour-feels';
     feels.textContent = `Percep. ${fmtTemp(h.feels_like)}`;
 
+    const side = document.createElement('div');
+    side.className = 'hour-side';
+
     const precip = document.createElement('div');
     precip.className = 'hour-precip';
     precip.textContent = `💧 ${fmtPct(h.precip_prob)}`;
 
-    card.append(time, icon, temp, feels, precip);
+    const wind = document.createElement('div');
+    wind.className = 'hour-wind';
+    wind.textContent = `💨 ${fmtWind(h.wind_speed)}`;
+
+    side.append(precip, wind);
+    card.append(time, icon, temp, feels, side);
     container.appendChild(card);
   });
 }
