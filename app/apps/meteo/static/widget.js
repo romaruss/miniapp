@@ -181,7 +181,8 @@ async function locateAndLoad(manual) {
     loadOutlook(loc);
   } catch (err) {
     if (err.status === 401) {
-      setStatus('Accesso richiesto: apri l\'app MassiMeteo, inserisci la chiave API e ricarica questa pagina.', true);
+      const next = encodeURIComponent(location.pathname + location.search);
+      location.replace(`/login?next=${next}`);
     } else if (!hasData) {
       setStatus(err.message || 'Impossibile caricare il meteo.', true);
     } else {

@@ -41,6 +41,9 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 syncWidgetPrefs();
+                view.postDelayed(() -> {
+                    if (webView != null) syncWidgetPrefs();
+                }, 1500);
             }
         });
 

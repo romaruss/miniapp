@@ -22,8 +22,21 @@ let deferredInstallPrompt = null;
 function getKey() { return localStorage.getItem('miniapp_api_key') || ''; }
 
 function showAuth() {
-  document.getElementById('auth-overlay').classList.add('show');
-  setTimeout(() => document.getElementById('auth-input')?.focus(), 100);
+  const next = encodeURIComponent(location.pathname + location.search);
+  location.replace(`/login?next=${next}`);
+}
+
+async function syncWidgetToken() {
+  try {
+    const res = await fetch('/api/auth/token', { credentials: 'same-origin', cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data.token === 'string' && data.token) {
+      localStorage.setItem('miniapp_api_key', data.token);
+    }
+  } catch {
+    /* il token serve solo al widget nativo */
+  }
 }
 
 async function submitKey() {
@@ -114,6 +127,7 @@ function bindEvents() {
 }
 
 async function initApp() {
+  await syncWidgetToken();
   try {
     const [settings, favorites] = await Promise.all([
       api('/settings'),

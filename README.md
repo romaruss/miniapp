@@ -48,6 +48,24 @@ npx wrangler pages deploy dist --project-name=miniapp --branch=main
 
 Il workflow `.github/workflows/deploy-pages.yml` pubblica automaticamente su push in `main` se nel repository GitHub sono presenti i secret `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
 
+### Autenticazione Cloudflare Pages
+
+L'accesso al sito è protetto da password tramite Cloudflare Pages Functions (`functions/_middleware.js`), senza Cloudflare Access:
+
+- `/login` mostra la pagina di accesso; la password è verificata contro l'hash PBKDF2 `SITE_PASSWORD_HASH`;
+- dopo il login viene impostato il cookie `miniapp_session` (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 giorni) firmato HMAC-SHA256 con `SESSION_SECRET`;
+- tutte le pagine, gli asset e le API `/meteo/api/*` e `/pollini/api/*` richiedono una sessione valida oppure, per i client automatici, `X-API-Key`/`Authorization: Bearer` uguale a `WIDGET_API_KEY`;
+- `/api/auth/token` restituisce `WIDGET_API_KEY` solo a una sessione autenticata (usato dalla WebView Android per sincronizzare il widget nativo);
+- `/logout` e `POST /api/auth/logout` cancellano il cookie; `/health` resta pubblico.
+
+I secret necessari per Pages sono `SITE_PASSWORD_HASH`, `SESSION_SECRET` e `WIDGET_API_KEY`. Per generarli:
+
+```sh
+node scripts/generate-auth-secrets.mjs
+```
+
+Gli stessi valori vanno salvati come secret GitHub (`SITE_PASSWORD_HASH`, `SESSION_SECRET`, `WIDGET_API_KEY`): il workflow di deploy li sincronizza nel progetto Cloudflare Pages con `wrangler pages secret put`. Per Home Assistant e altri client automatici usare `WIDGET_API_KEY` come `X-API-Key`.
+
 ## Pollini (`/pollini`)
 
 Codice importato da `romaruss/pollini-tracker` e adattato all'installazione multi-app:

@@ -1,9 +1,10 @@
-const CACHE = 'massimeteo-v2';
+const CACHE = 'massimeteo-v3';
 const SHELL = [
   '/meteo/',
   '/meteo/widget',
   '/meteo/static/style.css',
   '/meteo/static/meteo.js',
+  '/meteo/static/outlook.js',
   '/meteo/static/widget.css',
   '/meteo/static/widget.js',
   '/meteo/static/manifest.json',
@@ -42,12 +43,28 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/meteo/api/')) return;
+  if (url.pathname.startsWith('/login') || url.pathname.startsWith('/api/auth/')) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        if (res && res.ok) {
+        if (res && res.ok && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
         }

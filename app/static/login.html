@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d47a1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Accesso · Miniapp</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #e8f5e9 0%, #e3f2fd 55%, #ede7f6 100%);
+      color: #172b4d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 36px rgba(13, 71, 161, .16);
+      border: 1px solid rgba(255, 255, 255, .85);
+    }
+    .logo { font-size: 2.3rem; line-height: 1; text-align: center; }
+    h1 { font-size: 1.45rem; font-weight: 800; text-align: center; margin-top: 8px; color: #0d47a1; }
+    .sub { text-align: center; color: #5f7391; font-size: .87rem; margin-top: 6px; line-height: 1.4; }
+    form { margin-top: 22px; display: grid; gap: 12px; }
+    label { font-size: .8rem; font-weight: 700; color: #34506f; }
+    input[type="password"] {
+      width: 100%;
+      border: 1.5px solid #cfdbea;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input[type="password"]:focus {
+      border-color: #1565c0;
+      box-shadow: 0 0 0 4px rgba(21, 101, 192, .13);
+    }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #1565c0;
+      color: #fff;
+      font-size: .95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s, opacity .15s;
+    }
+    button:hover { background: #0d47a1; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .error {
+      min-height: 20px;
+      color: #c62828;
+      font-size: .82rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .footer { margin-top: 18px; text-align: center; font-size: .74rem; color: #7b8fa8; }
+    noscript { display: block; margin-top: 14px; color: #c62828; font-size: .82rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo" aria-hidden="true">🔐</div>
+    <h1>Miniapp</h1>
+    <p class="sub">Inserisci la password per accedere a MassiMeteo e Pollini.</p>
+    <form id="login-form" method="post" action="/api/auth/login" novalidate>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      </div>
+      <div id="error" class="error" role="alert" aria-live="polite"></div>
+      <button id="submit" type="submit">Accedi</button>
+    </form>
+    <noscript>JavaScript necessario per accedere.</noscript>
+    <div class="footer">Accesso protetto · sessione valida 30 giorni</div>
+  </main>
+  <script>
+    (function () {
+      const form = document.getElementById('login-form');
+      const input = document.getElementById('password');
+      const error = document.getElementById('error');
+      const submit = document.getElementById('submit');
+      const next = new URLSearchParams(location.search).get('next') || '/';
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const password = input.value;
+        if (!password) {
+          error.textContent = 'Inserisci la password.';
+          input.focus();
+          return;
+        }
+        error.textContent = '';
+        submit.disabled = true;
+        submit.textContent = 'Verifica…';
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ password: password, next: next }),
+          });
+          let data = null;
+          try { data = await res.json(); } catch (e) { /* risposta non JSON */ }
+          if (!res.ok) {
+            error.textContent = (data && data.detail) || 'Accesso non riuscito. Riprova.';
+            input.select();
+            return;
+          }
+          location.replace((data && data.next) || '/');
+        } catch (e) {
+          error.textContent = 'Nessuna connessione. Riprova.';
+        } finally {
+          submit.disabled = false;
+          submit.textContent = 'Accedi';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

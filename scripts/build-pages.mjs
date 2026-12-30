@@ -23,6 +23,10 @@ function copyDir(srcRel, dstRel) {
 // Landing
 copyFile('app/static/index.html', 'index.html');
 
+// Login
+copyFile('app/static/login.html', 'login.html');
+copyFile('app/static/login.html', 'login/index.html');
+
 // Pollini
 copyFile('app/apps/pollini/static/index.html', 'pollini/index.html');
 copyFile('app/apps/pollini/static/quick.html', 'pollini/quick.html');
@@ -43,6 +47,10 @@ writeFileSync(
     '  Service-Worker-Allowed: /meteo/',
     '/meteo/static/manifest.json',
     '  Cache-Control: no-cache',
+    '/login',
+    '  Cache-Control: no-store',
+    '/login.html',
+    '  Cache-Control: no-store',
     '',
   ].join('\n')
 );

@@ -24,8 +24,8 @@ const POLLEN_COLORS = {
 function getKey() { return localStorage.getItem('miniapp_api_key') || ''; }
 
 function showAuthModal() {
-  document.getElementById('auth-overlay').classList.add('show');
-  setTimeout(() => document.getElementById('auth-input')?.focus(), 100);
+  const next = encodeURIComponent(location.pathname + location.search);
+  location.replace(`/login?next=${next}`);
 }
 
 async function submitKey() {
