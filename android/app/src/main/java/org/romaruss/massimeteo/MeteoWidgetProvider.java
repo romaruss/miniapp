@@ -875,16 +875,17 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
 
     private static String buildComment(DateMode mode) {
         List<String> parts = new ArrayList<>();
+        String refLabel = mode.morning ? "ieri" : "oggi";
 
         if (finite(mode.target.tmax) && mode.target.tmax >= 32) {
-            parts.add("possibile ondata di calore");
+            parts.add("possibile ondata di calore, prepara l'acqua");
         }
 
         boolean suppressFrost = snow(mode.target) || freezingRain(mode.target);
         if (!suppressFrost && finite(mode.target.tmin) && mode.target.tmin <= 0) {
             double refMin = mode.ref != null ? mode.ref.tmin : Double.NaN;
             if (!finite(refMin) || refMin > 0 || mode.target.tmin <= -2) {
-                parts.add("rischio gelo");
+                parts.add("rischio gelo, copriti bene");
             }
         }
 
@@ -893,9 +894,10 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
         if (finite(targetAvg) && finite(refAvg)) {
             double delta = targetAvg - refAvg;
             if (Math.abs(delta) >= 3) {
-                String refLabel = mode.morning ? "ieri" : "oggi";
                 String sign = delta > 0 ? "+" : "-";
-                parts.add((delta > 0 ? "più caldo di " : "più freddo di ")
+                parts.add((delta > 0
+                        ? "qualche grado in più rispetto a "
+                        : "qualche grado in meno rispetto a ")
                         + refLabel + " (" + sign + Math.round(Math.abs(delta)) + "°)");
             }
         }
@@ -907,7 +909,7 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
         if (!wind.isEmpty()) parts.add(wind);
 
         if (parts.isEmpty()) {
-            return "C'è da aspettarsi una giornata come la precedente.";
+            return "Giornata simile alla precedente: nessuna sorpresa in vista! 😊";
         }
         String joined;
         if (parts.size() == 1) {
@@ -921,42 +923,59 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
             }
             joined += " e " + parts.get(parts.size() - 1);
         }
-        return (mode.morning ? "Oggi " : "Domani ") + joined + ".";
+        return (mode.morning ? "Oggi" : "Domani")
+                + " in programma: " + joined + ". " + emojiFor(joined);
+    }
+
+    private static String emojiFor(String text) {
+        if (text.contains("neve")) return "❄️";
+        if (text.contains("gelata")) return "🧊";
+        if (text.contains("temporal")) return "⛈️";
+        if (text.contains("pioggia") || text.contains("piovoso") || text.contains("goccia")) {
+            return "☔";
+        }
+        if (text.contains("calore")) return "☀️";
+        if (text.contains("gelo")) return "🧣";
+        if (text.contains("raffiche") || text.contains("vento")) return "💨";
+        if (text.contains("asciutta")) return "🌤️";
+        if (text.contains("in più")) return "😎";
+        if (text.contains("in meno")) return "🧥";
+        return "😊";
     }
 
     private static String precipPart(Day target, Day ref, boolean morning) {
         String refLabel = morning ? "ieri" : "oggi";
-        if (snow(target)) return "possibile neve";
-        if (freezingRain(target)) return "possibile pioggia gelata";
+        if (snow(target)) return "possibile neve, tira fuori il cappotto";
+        if (freezingRain(target)) return "possibile pioggia gelata, occhio al ghiaccio";
         if (storm(target)) {
             if (finite(target.precipProb) && target.precipProb >= 65
                     || finite(target.precipSum) && target.precipSum >= 5) {
-                return "temporali probabili";
+                return "temporali probabili, ombrello d'obbligo";
             }
-            return "possibile temporale";
+            return "possibile temporale, meglio l'ombrello";
         }
         if (rain(target)) {
             boolean likely = (finite(target.precipProb) && target.precipProb >= 65)
                     || (finite(target.precipSum) && target.precipSum >= 5);
-            if (likely) return "pioggia probabile";
+            if (likely) return "pioggia probabile, ombrello in borsa";
             if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
                     && target.precipSum >= 2
                     && target.precipSum >= ref.precipSum * 1.5 + 1) {
-                return "più piovoso di " + refLabel;
+                return "più piovoso di " + refLabel + ", qualche goccia in più";
             }
-            return "possibile pioggia";
+            return "possibile pioggia, meglio un ombrello";
         }
         if (finite(target.precipProb) && target.precipProb >= 35) {
-            return "possibile pioggia";
+            return "possibile pioggia, meglio un ombrello";
         }
         if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
                 && target.precipSum >= 2
                 && target.precipSum >= ref.precipSum * 1.5 + 1) {
-            return "più piovoso di " + refLabel;
+            return "più piovoso di " + refLabel + ", qualche goccia in più";
         }
         if (finite(target.precipSum) && finite(ref == null ? Double.NaN : ref.precipSum)
                 && ref.precipSum >= 2 && target.precipSum * 2 <= ref.precipSum) {
-            return "giornata più asciutta";
+            return "giornata più asciutta, goditela";
         }
         return "";
     }
@@ -972,9 +991,11 @@ public class MeteoWidgetProvider extends AppWidgetProvider {
                 || !(finite(ref.windMax) && ref.windMax >= 30 || finite(ref.windGust) && ref.windGust >= 50);
         if (!(strongWind || strongGust)) return "";
         if (!(stronger || strongerGust || refCalm)) return "";
-        if (finite(target.windGust) && target.windGust >= 65) return "raffiche molto forti";
-        if (strongGust) return "raffiche forti";
-        return "vento forte";
+        if (finite(target.windGust) && target.windGust >= 65) {
+            return "raffiche molto forti, meglio stare al riparo";
+        }
+        if (strongGust) return "raffiche forti, tieni fermo il cappello";
+        return "vento forte, tieni fermo il cappello";
     }
 
     private static boolean snow(Day d) {

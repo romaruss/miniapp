@@ -1,4 +1,4 @@
-const CACHE = 'massimeteo-v3';
+const CACHE = 'massimeteo-v4';
 const SHELL = [
   '/meteo/',
   '/meteo/widget',

@@ -523,8 +523,6 @@ function selectDay(date, scrollToHourly) {
   renderDayTabs(data, availableDates(data), todayStr);
   renderHourly(data);
   renderDaily(data);
-  const scroll = document.getElementById('hourly-scroll');
-  if (scroll && scroll.scrollTo) scroll.scrollTo({ left: 0, behavior: 'smooth' });
   if (scrollToHourly) {
     const card = document.getElementById('hourly-card');
     if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -567,10 +565,6 @@ function renderHourly(data) {
     time.className = 'hour-time';
     time.textContent = isNow ? 'Adesso' : h.time.slice(11, 16);
 
-    const day = document.createElement('div');
-    day.className = 'hour-day';
-    day.textContent = dayLabel(h.time.slice(0, 10), todayStr);
-
     const icon = document.createElement('div');
     icon.className = 'hour-icon';
     icon.textContent = cond.icon || '🌡️';
@@ -587,7 +581,7 @@ function renderHourly(data) {
     precip.className = 'hour-precip';
     precip.textContent = `💧 ${fmtPct(h.precip_prob)}`;
 
-    card.append(time, day, icon, temp, feels, precip);
+    card.append(time, icon, temp, feels, precip);
     container.appendChild(card);
   });
 }

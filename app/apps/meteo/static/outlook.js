@@ -2,7 +2,7 @@
   'use strict';
 
   const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
-  const DEFAULT_COMMENT = "C'è da aspettarsi una giornata come la precedente.";
+  const DEFAULT_COMMENT = "Giornata simile alla precedente: nessuna sorpresa in vista! 😊";
 
   const RAIN_CODES = new Set([51, 53, 55, 61, 63, 65, 80, 81, 82]);
   const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86]);
@@ -128,11 +128,11 @@
 
   function tempPart(target, ref, refLabel, suppressFrost) {
     if (target.tmax !== null && target.tmax >= 32) {
-      return 'possibile ondata di calore';
+      return "possibile ondata di calore, prepara l'acqua";
     }
     const newFrost = !suppressFrost && target.tmin !== null && target.tmin <= 0
       && (ref.tmin === null || ref.tmin > 0 || target.tmin <= -2);
-    if (newFrost) return 'rischio gelo';
+    if (newFrost) return 'rischio gelo, copriti bene';
 
     const ta = avgTemp(target);
     const ra = avgTemp(ref);
@@ -141,36 +141,38 @@
     if (Math.abs(delta) < 3) return '';
     const diff = Math.round(Math.abs(delta));
     return delta > 0
-      ? `più caldo di ${refLabel} (+${diff}°)`
-      : `più freddo di ${refLabel} (-${diff}°)`;
+      ? `qualche grado in più rispetto a ${refLabel} (+${diff}°)`
+      : `qualche grado in meno rispetto a ${refLabel} (-${diff}°)`;
   }
 
   function precipPart(target, ref, refLabel) {
     const tSnow = isSnowy(target);
     const rSnow = isSnowy(ref);
-    if (tSnow && !rSnow) return 'possibile neve';
+    if (tSnow && !rSnow) return 'possibile neve, tira fuori il cappotto';
 
     const tFreezing = isFreezing(target);
     const rFreezing = isFreezing(ref);
-    if (tFreezing && !rFreezing) return 'possibile pioggia gelata';
+    if (tFreezing && !rFreezing) return 'possibile pioggia gelata, occhio al ghiaccio';
 
     const tStorm = isStorm(target);
     const rStorm = isStorm(ref);
-    if (tStorm && !rStorm) return 'possibile temporale';
+    if (tStorm && !rStorm) return "possibile temporale, meglio l'ombrello";
 
     const tWet = isWet(target);
     const rWet = isWet(ref);
     if (tWet && !rWet) {
-      return heavyPrecip(target) ? 'pioggia probabile' : 'possibile pioggia';
+      return heavyPrecip(target)
+        ? 'pioggia probabile, ombrello in borsa'
+        : 'possibile pioggia, meglio un ombrello';
     }
     if (tWet && rWet) {
       if (!tSnow && !tFreezing && target.precipSum !== null && ref.precipSum !== null
           && target.precipSum >= 2 && target.precipSum >= ref.precipSum * 1.5 + 1) {
-        return `più piovoso di ${refLabel}`;
+        return `più piovoso di ${refLabel}, qualche goccia in più`;
       }
       return '';
     }
-    if (!tWet && rWet) return 'giornata più asciutta';
+    if (!tWet && rWet) return 'giornata più asciutta, goditela';
     return '';
   }
 
@@ -186,9 +188,23 @@
       || ((tWind !== null && rWind !== null && tWind - rWind >= 10)
         || (tGust !== null && rGust !== null && tGust - rGust >= 15));
     if (!stronger) return '';
-    if (tGust !== null && tGust >= 70) return 'raffiche molto forti';
-    if (tGust !== null && tGust >= 50) return 'raffiche forti';
-    return 'vento forte';
+    if (tGust !== null && tGust >= 70) return 'raffiche molto forti, meglio stare al riparo';
+    if (tGust !== null && tGust >= 50) return 'raffiche forti, tieni fermo il cappello';
+    return 'vento forte, tieni fermo il cappello';
+  }
+
+  function emojiFor(text) {
+    if (/neve/.test(text)) return '❄️';
+    if (/gelata/.test(text)) return '🧊';
+    if (/temporal/.test(text)) return '⛈️';
+    if (/pioggia|piovoso|goccia/.test(text)) return '☔';
+    if (/calore/.test(text)) return '☀️';
+    if (/gelo/.test(text)) return '🧣';
+    if (/raffiche|vento/.test(text)) return '💨';
+    if (/asciutta/.test(text)) return '🌤️';
+    if (/in più/.test(text)) return '😎';
+    if (/in meno/.test(text)) return '🧥';
+    return '😊';
   }
 
   function buildCommentFromDays(days, meta) {
@@ -203,7 +219,7 @@
     const refLabel = morning ? 'ieri' : 'oggi';
     const parts = [];
     const pPart = precipPart(target, ref, refLabel);
-    const suppressFrost = pPart === 'possibile neve' || pPart === 'possibile pioggia gelata';
+    const suppressFrost = /^possibile (?:neve|pioggia gelata)/.test(pPart);
     const tPart = tempPart(target, ref, refLabel, suppressFrost);
     if (tPart) parts.push(tPart);
     if (pPart) parts.push(pPart);
@@ -216,7 +232,7 @@
     if (parts.length === 1) joined = parts[0];
     else if (parts.length === 2) joined = `${parts[0]} e ${parts[1]}`;
     else joined = `${parts[0]}, ${parts[1]} e ${parts.slice(2).join(', ')}`;
-    return `${morning ? 'Oggi' : 'Domani'} ${joined}.`;
+    return `${morning ? 'Oggi' : 'Domani'} in programma: ${joined}. ${emojiFor(joined)}`;
   }
 
   async function fetchOutlook(loc, now) {
