@@ -10,6 +10,7 @@ import {
   verifyPassword,
   verifySessionToken,
 } from './_lib/auth.js';
+import { handleWeatherRequest } from './_lib/weather.js';
 
 const DEFAULT_BACKEND = 'https://miniapp.romaruss.freeddns.org';
 const LOGIN_PATHS = new Set(['/login', '/login/', '/login.html']);
@@ -234,6 +235,9 @@ export async function onRequest(context) {
     const machineValid = hasValidMachineKey(request, env);
     if (!sessionValid && !machineValid) {
       return json({ detail: 'Autenticazione richiesta' }, { status: 401 });
+    }
+    if (pathname === '/meteo/api/weather' && method === 'GET') {
+      return handleWeatherRequest(context);
     }
     return proxyToBackend(context, { stripApiKey: !machineValid });
   }

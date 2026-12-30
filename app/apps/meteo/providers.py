@@ -369,7 +369,7 @@ async def fetch_open_meteo(
             ]
         ),
         "past_days": 1,
-        "forecast_days": 5,
+        "forecast_days": 16,
         "timezone": tz_name or "auto",
     }
     resp = await client.get(OPEN_METEO_URL, params=params)

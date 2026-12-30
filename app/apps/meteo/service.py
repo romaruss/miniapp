@@ -123,8 +123,80 @@ def _aggregate_hourly(
     return out
 
 
+def _condition_family(code: int | None) -> str:
+    if code is None:
+        return "unknown"
+    code = int(code)
+    if code in (95, 96, 99):
+        return "storm"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "snow"
+    if code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        return "rain"
+    if code in (0, 1, 2, 3, 45, 48):
+        return "dry"
+    return "other"
+
+
+def _mean_abs_deviation(values: list[float]) -> float | None:
+    if len(values) < 2:
+        return None
+    mean = sum(values) / len(values)
+    return sum(abs(value - mean) for value in values) / len(values)
+
+
+def _daily_reliability(rows: list[dict]) -> int:
+    count = len(rows)
+    if count <= 1:
+        return 50
+    base = 75 if count == 2 else 95
+
+    temp_values: list[float] = []
+    for row in rows:
+        temps = [
+            value
+            for value in (row.get("temp_max"), row.get("temp_min"))
+            if value is not None
+        ]
+        if temps:
+            temp_values.append(sum(temps) / len(temps))
+    temp_dev = _mean_abs_deviation(temp_values)
+    temp_score = 1.0 if temp_dev is None else max(0.0, min(1.0, 1.0 - temp_dev / 5.0))
+
+    codes = [
+        _condition_family(row.get("weather_code"))
+        for row in rows
+        if row.get("weather_code") is not None
+    ]
+    if len(codes) < 2:
+        condition_score = 1.0
+    else:
+        condition_score = Counter(codes).most_common(1)[0][1] / len(codes)
+
+    precip_values = [
+        row.get("precip_prob")
+        for row in rows
+        if row.get("precip_prob") is not None
+    ]
+    precip_dev = _mean_abs_deviation(precip_values)
+    precip_score = (
+        1.0 if precip_dev is None else max(0.0, min(1.0, 1.0 - precip_dev / 60.0))
+    )
+
+    agreement = 0.5 * temp_score + 0.3 * condition_score + 0.2 * precip_score
+    return max(0, min(100, round(base * agreement)))
+
+
+def _reliability_label(score: int) -> str:
+    if score >= 80:
+        return "Alta"
+    if score >= 60:
+        return "Media"
+    return "Bassa"
+
+
 def _aggregate_daily(
-    providers: list[dict], tz: ZoneInfo, limit_days: int = 5
+    providers: list[dict], tz: ZoneInfo, limit_days: int = 15
 ) -> list[dict]:
     today_str = datetime.now(tz).strftime("%Y-%m-%d")
     dates: set[str] = set()
@@ -142,7 +214,13 @@ def _aggregate_daily(
         ]
         if not rows:
             continue
+        sources = [
+            p["source"]
+            for p in providers
+            if day in p.get("daily", {})
+        ]
         code = _mode_int([row.get("weather_code") for row in rows])
+        reliability = _daily_reliability(rows)
         out.append(
             {
                 "date": day,
@@ -165,6 +243,9 @@ def _aggregate_daily(
                 "weather_code": code,
                 "condition": condition_for_code(code),
                 "source_count": len(rows),
+                "sources": sources,
+                "reliability": reliability,
+                "reliability_label": _reliability_label(reliability),
             }
         )
     return out
@@ -256,7 +337,7 @@ async def get_weather(
         hourly = _aggregate_hourly(providers, current_hour, hours=121)
         if not hourly:
             raise WeatherUnavailable("Dati orari non disponibili per questa località.")
-        daily = _aggregate_daily(providers, tz, limit_days=5)
+        daily = _aggregate_daily(providers, tz, limit_days=15)
 
         result = {
             "location": {

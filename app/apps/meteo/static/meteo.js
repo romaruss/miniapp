@@ -515,18 +515,13 @@ function renderDayTabs(data, dates, todayStr) {
   }
 }
 
-function selectDay(date, scrollToHourly) {
+function selectDay(date) {
   if (!state.weather || !date) return;
   state.selectedDate = date;
   const data = state.weather;
   const todayStr = data.current?.time?.slice(0, 10) || (data.hourly || [])[0]?.time?.slice(0, 10);
   renderDayTabs(data, availableDates(data), todayStr);
   renderHourly(data);
-  renderDaily(data);
-  if (scrollToHourly) {
-    const card = document.getElementById('hourly-card');
-    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }
 
 function renderHourly(data) {
@@ -589,7 +584,7 @@ function renderHourly(data) {
 function renderDaily(data) {
   const container = document.getElementById('daily-list');
   container.innerHTML = '';
-  const list = data.daily || [];
+  const list = (data.daily || []).slice(0, 15);
   if (!list.length) {
     container.innerHTML = '<p class="muted">Nessuna previsione giornaliera disponibile.</p>';
     return;
@@ -601,24 +596,14 @@ function renderDaily(data) {
   const allMax = maxs.length ? Math.max(...maxs) : 0;
   const spanAll = allMax - allMin;
   const todayStr = data.current?.time?.slice(0, 10);
+  const providers = (state.settings && state.settings.providers) || [];
+  const labelMap = Object.fromEntries(providers.map((p) => [p.key, p.label]));
 
   for (const d of list) {
     const cond = d.condition || {};
     const row = document.createElement('div');
-    const isActive = d.date === state.selectedDate;
-    row.className = 'daily-row' + (isActive ? ' active' : '');
+    row.className = 'daily-row';
     row.dataset.date = d.date;
-    row.tabIndex = 0;
-    row.setAttribute('role', 'button');
-    row.setAttribute('aria-pressed', String(isActive));
-    row.title = `Mostra ora per ora: ${dayLabel(d.date, todayStr)}`;
-    row.addEventListener('click', () => selectDay(d.date, true));
-    row.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        selectDay(d.date, true);
-      }
-    });
 
     const dayEl = document.createElement('div');
     dayEl.className = 'daily-day';
@@ -669,6 +654,21 @@ function renderDaily(data) {
 
     tempsEl.append(minEl, range, maxEl);
     row.append(dayEl, iconEl, descEl, precipEl, tempsEl);
+
+    if (typeof d.reliability === 'number' && Number.isFinite(d.reliability)) {
+      const score = Math.max(0, Math.min(100, Math.round(d.reliability)));
+      const level = score >= 80 ? 'high' : score >= 60 ? 'medium' : 'low';
+      const sourceKeys = Array.isArray(d.sources) ? d.sources : [];
+      const count = sourceKeys.length || d.source_count || 0;
+      const unit = count === 1 ? 'fonte' : 'fonti';
+      const names = sourceKeys.map((key) => labelMap[key] || key).join(', ');
+      const relEl = document.createElement('div');
+      relEl.className = `daily-reliability ${level}`;
+      relEl.textContent = `Affid. ${score}% · ${count} ${unit}`;
+      relEl.title = `Affidabilità stimata dall'accordo tra ${count} ${unit}${names ? `: ${names}` : ''}`;
+      row.appendChild(relEl);
+    }
+
     container.appendChild(row);
   }
 }
