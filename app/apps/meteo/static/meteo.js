@@ -492,14 +492,16 @@ function renderDayTabs(data, dates, todayStr) {
   tabs.innerHTML = '';
   const hours = data.hourly || [];
   for (const date of dates) {
+    const day = (data.daily || []).find((d) => d.date === date);
     const first = hours.find((h) => h.time.slice(0, 10) === date);
-    const cond = first?.condition || {};
+    const cond = day?.condition || first?.condition || {};
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'day-tab' + (date === state.selectedDate ? ' active' : '');
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', String(date === state.selectedDate));
     btn.dataset.date = date;
+    btn.title = cond.label || '';
 
     const label = document.createElement('span');
     label.className = 'dt-label';
@@ -510,6 +512,12 @@ function renderDayTabs(data, dates, todayStr) {
     dtDate.textContent = `${cond.icon || ''} ${dateShort(date)}`.trim();
 
     btn.append(label, dtDate);
+    if (day && day.temp_min != null && day.temp_max != null) {
+      const dtTemps = document.createElement('span');
+      dtTemps.className = 'dt-temps';
+      dtTemps.textContent = `${fmtTemp(day.temp_min)} / ${fmtTemp(day.temp_max)}`;
+      btn.appendChild(dtTemps);
+    }
     btn.addEventListener('click', () => selectDay(date));
     tabs.appendChild(btn);
   }

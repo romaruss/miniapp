@@ -3,6 +3,7 @@
   "short_name": "MassiMeteo",
   "description": "MassiMeteo: previsioni ora per ora per più giorni con media di 3 fonti, preferiti e widget.",
   "lang": "it",
+  "id": "/meteo/",
   "start_url": "/meteo/",
   "scope": "/meteo/",
   "display": "standalone",

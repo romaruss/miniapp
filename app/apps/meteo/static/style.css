@@ -406,12 +406,14 @@ button, input, select { font-family: inherit; }
   gap: 1px;
 }
 .day-tab .dt-date { font-size: .65rem; font-weight: 500; color: var(--subtext); }
+.day-tab .dt-temps { font-size: .62rem; font-weight: 500; color: var(--subtext); white-space: nowrap; }
 .day-tab.active {
   background: var(--blue);
   border-color: var(--blue);
   color: #fff;
 }
-.day-tab.active .dt-date { color: rgba(255,255,255,.82); }
+.day-tab.active .dt-date,
+.day-tab.active .dt-temps { color: rgba(255,255,255,.82); }
 
 .hourly-note {
   font-size: .7rem;

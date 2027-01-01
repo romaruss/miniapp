@@ -222,6 +222,13 @@ export async function onRequest(context) {
     return json({ token });
   }
 
+  const publicPwaAsset = pathname === '/meteo/static/manifest.json'
+    || pathname === '/meteo/sw.js'
+    || pathname.startsWith('/meteo/static/icons/');
+  if ((method === 'GET' || method === 'HEAD') && publicPwaAsset) {
+    return next();
+  }
+
   const sessionValid = await hasValidSession(request, env);
 
   if (LOGIN_PATHS.has(pathname)) {
